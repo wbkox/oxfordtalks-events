@@ -27,7 +27,7 @@ page for an episode (the podcast is never played on the homepage). "slug" is the
 is one, so the face and the name always open the person.
 """
 import hashlib
-import json, re, subprocess, pathlib, datetime, sys, html, unicodedata, shutil
+import json, re, subprocess, pathlib, datetime, sys, html, unicodedata, shutil, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHANNEL = "UCl74XQsIUqpb5JOkdCtlPeQ"
@@ -38,6 +38,9 @@ MEDIA = ROOT / "latest"
 TALK_MAX = 30 * 60
 
 def curl(url, binary=False, timeout=30):
+    # Since 21 Oct 2026 the site is served from Cloudflare and its pages name their scripts by short addresses
+    # (/_wf/...), where Webflow wrote full ones; both resolve against the live site.
+    url = urllib.parse.urljoin(SITE + "/", url)
     r = subprocess.run(["curl", "-sSL", "--max-time", str(timeout), "-A", "Mozilla/5.0 (oxfordtalks-events)", url],
                        capture_output=True, check=False)
     if r.returncode != 0: return None
