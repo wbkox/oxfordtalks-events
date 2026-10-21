@@ -1,0 +1,31 @@
+# Site-down alert for oxfordtalks.io (21 Oct 2026, Waleed chose "Site-down alert").
+# Every 15 minutes: the pages, a film, the forms relay and email routing must answer. If any fails three times in a row,
+# this run fails and GitHub emails the account owner. Nothing here can change the site.
+name: uptime
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check oxfordtalks.io
+        run: |
+          check() {  # url expected-status
+            for i in 1 2 3; do
+              c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$1")
+              [ "$c" = "$2" ] && { echo "ok   $c $1"; return 0; }
+              sleep 20
+            done
+            echo "DOWN $c (wanted $2) $1"; return 1
+          }
+          fail=0
+          check https://www.oxfordtalks.io/ 200 || fail=1
+          check https://www.oxfordtalks.io/talks 200 || fail=1
+          check https://www.oxfordtalks.io/form 200 || fail=1
+          check https://oxfordtalks.io/ 301 || fail=1
+          check https://media.oxfordtalks.io/6a98597d3ec49edce285e7da/6a9f0e00b9727ac5761b4dd7_og-share.jpg 200 || fail=1
+          check https://ot-forms-relay.waleed-844.workers.dev/ 403 || fail=1
+          mx=$(dig +short oxfordtalks.io MX | grep -c google) ; [ "$mx" -ge 1 ] && echo "ok   email routing ($mx)" || { echo "DOWN email routing"; fail=1; }
+          exit $fail
